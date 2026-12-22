@@ -41,8 +41,8 @@ sparingly (see "Decisions made during implementation").
 
 **Excel**:
 
-- Sheet "Overview" (plan week grid), one sheet per routine: columns Exercise, Sets, Reps,
-  Hold, Duration, Rest, Load, Side, Notes, Instructions, Video link (signed/public page link).
+- Sheet "Overview" (plan week grid), one sheet per routine: columns #, Section, Exercise,
+  Sets, Reps, Hold, Duration, Rest, Load, Side, Notes, Instructions, Video link (signed/public page link).
 - Header rows with physio and customer name; frozen header; column widths set.
 - Note (spec 05): sets differ per set, so the Sets/Reps/Duration/Load columns hold the
   `formatPrescription` parts (or one row per set); superset members share a number (2A, 2B).

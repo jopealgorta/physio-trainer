@@ -141,7 +141,7 @@ describe("ExerciseList", () => {
   it("opens the detail from the exercise name too", async () => {
     const user = userEvent.setup();
     setup();
-    await user.click(screen.getByRole("button", { name: "2A.Bridge" }));
+    await user.click(screen.getByRole("button", { name: "2A. Bridge" }));
     const dialog = screen.getByRole("dialog", { name: "Bridge" });
     expect(within(dialog).getByText("No video for this exercise")).toBeInTheDocument();
   });
@@ -155,7 +155,7 @@ describe("ExerciseList", () => {
   it("numbers superset members with the superset's number and a letter", () => {
     setup();
     const names = screen.getAllByRole("heading", { level: 4 }).map((h) => h.textContent);
-    expect(names).toEqual(["1.Squat", "2A.Bridge", "2B.Plank"]);
+    expect(names).toEqual(["1. Squat", "2A. Bridge", "2B. Plank"]);
   });
 
   it("marks the current exercise in workout mode and ticks its done sets", () => {

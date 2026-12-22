@@ -262,8 +262,7 @@ function ExerciseRow({
               onClick={openDetail}
               className="focus-visible:ring-ring/50 rounded-sm text-left outline-none hover:underline focus-visible:ring-[3px]"
             >
-              <span className="text-muted-foreground mr-1">{label}.</span>
-              {item.name}
+              <span className="text-muted-foreground">{label}.</span> {item.name}
             </button>
           </h4>
           {prescription ? (

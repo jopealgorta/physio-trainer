@@ -266,7 +266,7 @@ describe("WorkoutPlayer", () => {
   it("lists every exercise of the routine and ticks the sets done", async () => {
     const user = setup(routineOf(item("a", "Squat"), item("b", "Bridge"), item("c", "Plank")));
     const names = screen.getAllByRole("heading", { level: 4 }).map((h) => h.textContent);
-    expect(names).toEqual(["1.Squat", "2.Bridge", "3.Plank"]);
+    expect(names).toEqual(["1. Squat", "2. Bridge", "3. Plank"]);
     const dots = (row: HTMLElement) =>
       within(row)
         .getAllByTestId("set-dot")
@@ -281,13 +281,24 @@ describe("WorkoutPlayer", () => {
       ...routineOf(),
       sections: [
         { key: "w", name: "Warm-up", blocks: [{ kind: "single", item: item("a", "Squat") }] },
-        { key: "m", name: "Main", blocks: [{ kind: "single", item: item("b", "Bridge") }] },
+        {
+          key: "m",
+          name: "Main",
+          blocks: [
+            {
+              kind: "group",
+              key: "g",
+              restSeconds: null,
+              items: [item("b", "Bridge"), item("c", "Plank")],
+            },
+          ],
+        },
       ],
     });
     expect(screen.queryByRole("heading", { name: "Warm-up" })).not.toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Main" })).not.toBeInTheDocument();
     const names = screen.getAllByRole("heading", { level: 4 }).map((h) => h.textContent);
-    expect(names).toEqual(["1.Squat", "2.Bridge"]);
+    expect(names).toEqual(["1. Squat", "2A. Bridge", "2B. Plank"]);
   });
 
   it("scrolls the current exercise into view as it changes", async () => {
