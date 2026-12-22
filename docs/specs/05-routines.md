@@ -138,8 +138,8 @@ action saves the whole routine (header + groups + items + sets) in a transaction
    Equal sets collapse ("3 × 12"), differing sets list ("12 · 10 · 8").
 6. Concurrency: the save action sends the `version` it loaded; if the DB version is newer,
    reject with "This routine changed in another tab. Reload?" (optimistic locking).
-7. Group members alternate set by set (A1 B1 rest A2 B2 rest …); the group's rest applies after
-   each round, and the item-level rest is not used inside a group.
+7. Group members alternate set by set (one set of each member, rest, repeat); the group's rest
+   applies after each round, and the item-level rest is not used inside a group.
 
 ## Security and privacy
 

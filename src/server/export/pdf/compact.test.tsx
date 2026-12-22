@@ -149,7 +149,7 @@ describe("ExportPdfCompact", () => {
         ],
       }),
     );
-    expect(found.filter((s) => /^(\d+|[A-Z]\d)$/.test(s))).toEqual(["1", "A1", "A2", "2"]);
+    expect(found.filter((s) => /^\d+[A-Z]?$/.test(s))).toEqual(["1", "2A", "2B", "3"]);
     expect(found).toContain("Superset · rest 90 s between rounds");
     expect(found).toEqual(expect.arrayContaining(["Warm-up", "Main"]));
   });

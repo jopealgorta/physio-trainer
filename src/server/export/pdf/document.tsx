@@ -270,10 +270,10 @@ const isLong = (item: ExportItem) => (item.instructions?.length ?? 0) > LONG_INS
 /** A heading moves with the exercise after it, unless that exercise must be free to break. */
 const keepsWithNext = (row: Row | undefined) => !(row?.kind === "item" && isLong(row.item));
 
-function ItemRow({ item, number, t, accent }: Context & { item: ExportItem; number: string }) {
+function ItemRow({ item, t, accent }: Context & { item: ExportItem }) {
   return (
     <View style={styles.item} wrap={isLong(item)}>
-      <Text style={styles.number}>{number}</Text>
+      <Text style={styles.number}>{item.label}</Text>
       <View style={styles.body}>
         {/* A long exercise may break across pages, but never between its name and dose. */}
         <View wrap={false}>
@@ -309,7 +309,7 @@ function RowView({ row, ...context }: Context & { row: ItemRowData }) {
           {row.caption}
         </Text>
       ) : null}
-      <ItemRow item={row.item} number={row.number} {...context} />
+      <ItemRow item={row.item} {...context} />
     </View>
   );
 }

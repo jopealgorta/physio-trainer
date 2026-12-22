@@ -215,3 +215,22 @@ export function visibleSections<S extends { blocks: unknown[] }>(
   const visible = sections.filter((section) => section.blocks.length > 0);
   return { sections: visible, headings: visible.length >= 2 };
 }
+
+/**
+ * The first number of each section. Every block takes one number, a superset too, and numbering
+ * continues across sections.
+ */
+export function sectionStarts(sections: { blocks: unknown[] }[]): number[] {
+  let next = 1;
+  return sections.map((section) => {
+    const start = next;
+    next += section.blocks.length;
+    return start;
+  });
+}
+
+/** "3" for a single exercise; "2A", "2B" for the members of the superset numbered 2. */
+export function exerciseLabel(blockNumber: number, memberIndex?: number): string {
+  const letter = memberIndex === undefined ? "" : String.fromCharCode(65 + memberIndex);
+  return `${blockNumber}${letter}`;
+}

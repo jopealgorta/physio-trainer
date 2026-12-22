@@ -295,7 +295,7 @@ function PlanSection({
 const isLong = (notes: string | null) => (notes?.split("\n").length ?? 0) > LONG_NOTES;
 
 function ItemRow({ row, t, accent, styles }: CompactContext & { row: ItemRowData }) {
-  const { item, number, caption, inGroup } = row;
+  const { item, caption, inGroup } = row;
   const name = <Text style={styles.nameText}>{item.name}</Text>;
   return (
     <View
@@ -307,7 +307,7 @@ function ItemRow({ row, t, accent, styles }: CompactContext & { row: ItemRowData
       {caption ? <Text style={[styles.caption, { color: accent }]}>{caption}</Text> : null}
       <View style={styles.item}>
         <View style={styles.line} wrap={false}>
-          <Text style={styles.number}>{number}</Text>
+          <Text style={styles.number}>{item.label}</Text>
           {item.videoUrl ? (
             <Link src={item.videoUrl} style={styles.name}>
               <PlayIcon color={accent} style={styles.play} />

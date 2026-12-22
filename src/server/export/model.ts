@@ -8,7 +8,7 @@ import {
 } from "@/lib/prescription";
 import { distanceDisplay } from "@/lib/distance";
 import { shareSlug } from "@/lib/share-links";
-import { visibleSections } from "@/lib/routine-sections";
+import { exerciseLabel, sectionStarts, visibleSections } from "@/lib/routine-sections";
 import { youtubeWatchUrl } from "@/lib/youtube";
 import type { ContentItem, RoutineContent } from "@/server/routines/content";
 
@@ -64,8 +64,8 @@ export type SetColumns = {
 export type ExportItem = {
   id: string;
   name: string;
-  /** "A1", "A2" inside a superset; null for a single exercise. */
-  label: string | null;
+  /** Its number in the routine: "1", or "2A", "2B" inside a superset. */
+  label: string;
   summary: string; // formatPrescription
   columns: SetColumns;
   holdSeconds: number | null;
@@ -77,7 +77,7 @@ export type ExportItem = {
 };
 export type ExportBlock =
   | { kind: "single"; item: ExportItem }
-  | { kind: "group"; label: string; restSeconds: number | null; items: ExportItem[] };
+  | { kind: "group"; restSeconds: number | null; items: ExportItem[] };
 export type ExportRoutine = {
   id: string;
   name: string;
@@ -152,7 +152,7 @@ export function setColumns(sets: SetPrescription[], locale: string = "en"): SetC
 
 function exportItem(
   item: ContentItem,
-  label: string | null,
+  label: string,
   summary: PrescriptionTranslate,
   locale: string,
 ) {
@@ -178,21 +178,23 @@ function exportRoutine(
   summary: PrescriptionTranslate,
   locale: string,
 ): ExportRoutine {
-  let groupIndex = 0;
   const { sections: visible, headings } = visibleSections(routine.sections);
-  const sections = visible.map((section) => ({
+  const starts = sectionStarts(visible);
+  const sections = visible.map((section, sectionIndex) => ({
     name: section.name,
-    blocks: section.blocks.map((block): ExportBlock => {
+    blocks: section.blocks.map((block, blockIndex): ExportBlock => {
+      const number = starts[sectionIndex]! + blockIndex;
       if (block.kind === "single") {
-        return { kind: "single", item: exportItem(block.item, null, summary, locale) };
+        return {
+          kind: "single",
+          item: exportItem(block.item, exerciseLabel(number), summary, locale),
+        };
       }
-      const letter = String.fromCharCode(65 + groupIndex++);
       return {
         kind: "group",
-        label: letter,
         restSeconds: block.restSeconds,
         items: block.items.map((item, index) =>
-          exportItem(item, `${letter}${index + 1}`, summary, locale),
+          exportItem(item, exerciseLabel(number, index), summary, locale),
         ),
       };
     }),

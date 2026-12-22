@@ -6,6 +6,7 @@ import {
   addSection,
   allBlocks,
   duplicateItemIn,
+  exerciseLabel,
   fromLoadedSections,
   moveBlockToSection,
   moveSection,
@@ -13,6 +14,7 @@ import {
   renameSection,
   reorderSections,
   sectionKeyOfBlock,
+  sectionStarts,
   toSaveSections,
   totalItems,
   updateSectionBlocks,
@@ -287,5 +289,25 @@ describe("visibleSections", () => {
     expect(visibleSections([empty, full])).toEqual({ sections: [full], headings: false });
     expect(visibleSections([full, empty, { blocks: [2] }]).headings).toBe(true);
     expect(visibleSections([empty])).toEqual({ sections: [], headings: false });
+  });
+});
+
+describe("sectionStarts", () => {
+  it("counts every block once and continues across sections", () => {
+    expect(sectionStarts([{ blocks: ["a", "b"] }, { blocks: [] }, { blocks: ["c"] }])).toEqual([
+      1, 3, 3,
+    ]);
+    expect(sectionStarts([])).toEqual([]);
+  });
+});
+
+describe("exerciseLabel", () => {
+  it("is the plain number for a single exercise", () => {
+    expect(exerciseLabel(1)).toBe("1");
+    expect(exerciseLabel(12)).toBe("12");
+  });
+
+  it("adds a letter per superset member", () => {
+    expect([0, 1, 2].map((index) => exerciseLabel(2, index))).toEqual(["2A", "2B", "2C"]);
   });
 });

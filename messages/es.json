@@ -724,7 +724,7 @@
     "items": {
       "empty": "Todavía no hay ejercicios. Elegí algunos de la lista.",
       "superset": "Superserie",
-      "supersetHint": "Se alterna serie por serie: A1, B1, descanso, A2, B2…",
+      "supersetHint": "Se alterna serie por serie: una serie de cada ejercicio, descanso y se repite.",
       "groupRest": "Descanso después de cada ronda (s)",
       "expand": "Editar prescripción",
       "collapse": "Ocultar prescripción",
@@ -1664,7 +1664,7 @@
       "standalone": "Rutinas",
       "sheetFallback": "Rutina",
       "columns": {
-        "group": "Grupo",
+        "number": "#",
         "section": "Sección",
         "exercise": "Ejercicio",
         "sets": "Series",

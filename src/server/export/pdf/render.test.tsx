@@ -336,11 +336,11 @@ describe("ExportPdf", () => {
     expect(links.some((src) => String(src).includes("5491122334455"))).toBe(false);
   });
 
-  it("numbers single exercises through the routine and keeps superset labels", async () => {
+  it("numbers exercises through the routine, with a letter per superset member", async () => {
     const { doc, t } = await build(supersetRoutine());
     const texts = textOf(ExportPdf({ doc, t, logo: null }));
-    const labels = texts.filter((s) => /^(\d+|[A-Z]\d)$/.test(s));
-    expect(labels).toEqual(["1", "A1", "A2", "2"]);
+    const labels = texts.filter((s) => /^\d+[A-Z]?$/.test(s));
+    expect(labels).toEqual(["1", "2A", "2B", "3"]);
   });
 
   it("restarts numbering for each routine", async () => {

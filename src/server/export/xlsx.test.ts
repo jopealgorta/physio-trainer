@@ -193,7 +193,7 @@ describe("renderExportXlsx", () => {
     expect(sheet.getCell("A4").value).toBe(name);
     expect(sheet.views[0]).toMatchObject({ state: "frozen", ySplit: 6 });
     const keys = [
-      "group",
+      "number",
       "section",
       "exercise",
       "sets",
@@ -213,7 +213,7 @@ describe("renderExportXlsx", () => {
       keys.map((k) => t(`xlsx.columns.${k}`)),
     );
     const first = sheet.getRow(7);
-    expect(first.getCell(1).value).toBe("A1");
+    expect([7, 8, 9].map((r) => sheet.getRow(r).getCell(1).value)).toEqual(["1A", "1B", 2]);
     expect(first.getCell(4).value).toBe(3);
     expect(first.getCell(5).value).toBe("12 / 10 / 8");
     expect(first.getCell(6).value).toBe(5);
@@ -260,7 +260,8 @@ describe("renderExportXlsx", () => {
       "Main",
       "Main",
     ]);
-    expect(sheet.getRow(8).getCell(1).value).toBe("A1");
+    expect([7, 8, 9].map((r) => sheet.getRow(r).getCell(1).value)).toEqual([1, "2A", "2B"]);
+    expect(sheet.getRow(7).getCell(1).alignment).toMatchObject({ horizontal: "left" });
   });
 
   it("renders an empty document without throwing", async () => {

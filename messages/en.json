@@ -724,7 +724,7 @@
     "items": {
       "empty": "No exercises yet. Pick some from the list.",
       "superset": "Superset",
-      "supersetHint": "Alternates set by set: A1, B1, rest, A2, B2…",
+      "supersetHint": "Alternates set by set: one set of each exercise, rest, repeat.",
       "groupRest": "Rest after each round (s)",
       "expand": "Edit prescription",
       "collapse": "Hide prescription",
@@ -1664,7 +1664,7 @@
       "standalone": "Routines",
       "sheetFallback": "Routine",
       "columns": {
-        "group": "Group",
+        "number": "#",
         "section": "Section",
         "exercise": "Exercise",
         "sets": "Sets",

@@ -143,13 +143,12 @@ export function RunningHeader({
 }
 
 /**
- * One exercise, numbered 1, 2, 3… through the routine or labelled A1, A2 inside a superset;
- * superset members carry the group's left rule, the first one its caption too.
+ * One exercise, labelled 1, 2A, 2B, 3… through the routine; superset members carry the group's
+ * left rule, the first one its caption too.
  */
 export type ItemRowData = {
   kind: "item";
   item: ExportItem;
-  number: string;
   caption: string | null;
   inGroup: boolean;
 };
@@ -158,14 +157,11 @@ export type HeadingRow = { kind: "heading"; name: string };
 export type Row = ItemRowData | HeadingRow;
 
 export function rows(routine: ExportRoutine, t: ExportTranslate): Row[] {
-  let singles = 0;
   return routine.sections.flatMap((section): Row[] => {
     const heading: Row[] = routine.sectionHeadings ? [{ kind: "heading", name: section.name }] : [];
     const items = section.blocks.flatMap((block: ExportBlock): ItemRowData[] => {
       if (block.kind === "single") {
-        singles += 1;
-        const number = String(singles);
-        return [{ kind: "item", item: block.item, number, caption: null, inGroup: false }];
+        return [{ kind: "item", item: block.item, caption: null, inGroup: false }];
       }
       const caption =
         block.restSeconds !== null
@@ -174,7 +170,6 @@ export function rows(routine: ExportRoutine, t: ExportTranslate): Row[] {
       return block.items.map((item, index) => ({
         kind: "item",
         item,
-        number: item.label ?? "",
         caption: index === 0 ? caption : null,
         inGroup: true,
       }));
