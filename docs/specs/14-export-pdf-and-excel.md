@@ -40,6 +40,9 @@ Revised 2026-10-09 after physio feedback: video thumbnails and the per-day track
 removed (neither was useful), each video became a link, and the clinic accent colour is used
 sparingly (see "Decisions made during implementation").
 
+**Compact PDF** ("Compact PDF" in the physio's Export menu): the exercise list alone, on one page
+when it fits. See "Compact PDF" under "Decisions made during implementation".
+
 **Excel**:
 
 - Sheet "Overview" (plan week grid), one sheet per routine: columns #, Section, Exercise,
@@ -68,7 +71,8 @@ sparingly (see "Decisions made during implementation").
 | `GET /api/export/customers/[id]?format=pdf\|xlsx` | physio session           | everything active today    |
 | `GET /{handle}/{slug}/download`                   | share link (+PIN cookie) | PDF of what the link shows |
 
-`&qr=0` on a physio PDF leaves out the QR code and short URL.
+`&qr=0` on a physio PDF leaves out the QR code and short URL; `&layout=compact` asks for the compact
+layout.
 
 Responses set `Content-Disposition: attachment; filename="<slugified name>-<date>.pdf"` and
 `Cache-Control: private, no-store`.
@@ -209,3 +213,32 @@ The physio chooses whether a PDF carries the QR code, with "Include QR code" in 
   the patient's own "Download PDF" always has the QR code.
 - **On is not a guarantee.** A customer who is archived, or whose link was revoked or expired, still
   gets a PDF without a QR code (question 3), even with the box ticked.
+
+### Compact PDF (2026-12-22)
+
+The physio can export a PDF that focuses on the list of exercises and tries to fit one page, with
+"Compact PDF" in the Export menu (and in "⋯" on phones). Decided with the user: instructions are
+dropped whole rather than trimmed, and the patient's own "Download PDF" stays the full version.
+
+- **What it drops**: exercise instructions (the QR code and video links lead to them) and rest days.
+  Everything else stays: dose, item notes, routine, plan and day notes, sections, supersets with
+  their rest, phase, dates and frequency.
+- **Layout** (`src/server/export/pdf/compact.tsx`): name and dose share one line; a play icon in its
+  own column marks a name that links to its video; the week is one line that groups the days with the
+  same routines ("Mon, Wed, Fri Strength"), or a line per group once a day has a note.
+- **Fitting**: `renderExportPdf` renders the normal spacing and, only if that takes more than one
+  page, a tighter one. The tight one is used when it fits one page; otherwise the PDF keeps the normal
+  spacing over several pages. Nothing is cut and no text is smaller than 8 pt. About 32 one-line
+  exercises fit at the normal spacing and over 40 at the tight one.
+- **Off by default, remembered on the device** (`useStoredFlag`, localStorage). Excel ignores it, and
+  any other `layout` value means the full PDF.
+- **Page breaks**: a title, its notes or a section heading keep room for the exercise below them
+  (`minPresenceAhead`, which only sees siblings, so sections are not wrapped in a `View`). An
+  exercise moves whole to the next page unless its notes have more than 20 lines.
+- **react-pdf gotchas**: a style with a `lineHeight` needs its own `fontSize` (the inherited size is
+  not used and the line comes out as if the text were 18 pt), and a text beside another needs
+  `flex: 1` to wrap (`flexShrink` alone prints one over the other). `placedTexts`
+  (`src/test/export-pdf.ts`) gives tests every text's place on the page, to check both.
+- **Known limit**, shared with the full PDF: a URL in a note that is longer than the line is cut at
+  the margin, since the PDF never splits words.
+- Helpers both layouts use live in `src/server/export/pdf/shared.tsx`.

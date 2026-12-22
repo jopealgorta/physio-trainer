@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -51,6 +51,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
   window.matchMedia = realMatchMedia;
+  localStorage.clear();
   delete nav.share;
   delete nav.canShare;
 });
@@ -113,6 +114,52 @@ describe("ExportMenu on a desktop", () => {
 
     await user.click(toggle);
     expect(pdf).toHaveAttribute("href", "/api/export/routines/r1?format=pdf");
+  });
+
+  it("switches the PDF, and only the PDF, to the compact layout, keeping the menu open", async () => {
+    const user = userEvent.setup();
+    setup();
+    await user.click(screen.getByRole("button", { name: "Export" }));
+    const toggle = await screen.findByRole("menuitemcheckbox", { name: "Compact PDF" });
+    expect(toggle).not.toBeChecked();
+    await user.click(toggle);
+    expect(toggle).toBeChecked();
+    expect(screen.getByRole("menuitem", { name: "Export PDF" })).toHaveAttribute(
+      "href",
+      "/api/export/routines/r1?format=pdf&layout=compact",
+    );
+    expect(screen.getByRole("menuitem", { name: "Export Excel" })).toHaveAttribute(
+      "href",
+      "/api/export/routines/r1?format=xlsx",
+    );
+    await user.click(toggle);
+    expect(screen.getByRole("menuitem", { name: "Export PDF" })).toHaveAttribute(
+      "href",
+      "/api/export/routines/r1?format=pdf",
+    );
+  });
+
+  it("remembers the compact choice on this device", async () => {
+    const user = userEvent.setup();
+    setup();
+    await user.click(screen.getByRole("button", { name: "Export" }));
+    await user.click(await screen.findByRole("menuitemcheckbox", { name: "Compact PDF" }));
+    cleanup();
+    setup();
+    await user.click(screen.getByRole("button", { name: "Export" }));
+    expect(await screen.findByRole("menuitemcheckbox", { name: "Compact PDF" })).toBeChecked();
+  });
+
+  it("combines the compact layout with leaving the QR code out", async () => {
+    const user = userEvent.setup();
+    setup();
+    await user.click(screen.getByRole("button", { name: "Export" }));
+    await user.click(await screen.findByRole("menuitemcheckbox", { name: "Include QR code" }));
+    await user.click(screen.getByRole("menuitemcheckbox", { name: "Compact PDF" }));
+    expect(screen.getByRole("menuitem", { name: "Export PDF" })).toHaveAttribute(
+      "href",
+      "/api/export/routines/r1?format=pdf&qr=0&layout=compact",
+    );
   });
 });
 
@@ -259,7 +306,12 @@ describe("ExportMenu in a page's More actions menu", () => {
   it("offers PDF and Excel as downloads on a desktop", async () => {
     const user = userEvent.setup();
     inMenu();
-    expect(await menuActions(user)).toEqual(["Export PDF", "Export Excel", "Include QR code"]);
+    expect(await menuActions(user)).toEqual([
+      "Export PDF",
+      "Export Excel",
+      "Include QR code",
+      "Compact PDF",
+    ]);
     await user.click(screen.getByRole("button", { name: "More actions" }));
     expect(await screen.findByRole("menuitem", { name: "Export PDF" })).toHaveAttribute("download");
   });
@@ -286,6 +338,20 @@ describe("ExportMenu in a page's More actions menu", () => {
     await user.click(await screen.findByRole("menuitem", { name: "Export PDF" }));
     await waitFor(() => expect(share).toHaveBeenCalled());
     expect(fetchMock).toHaveBeenCalledWith("/api/export/routines/r1?format=pdf", sameOrigin);
+  });
+
+  it("exports the compact PDF from there once it is ticked", async () => {
+    const share = touchWithShare();
+    const user = userEvent.setup();
+    inMenu();
+    await user.click(screen.getByRole("button", { name: "More actions" }));
+    await user.click(await screen.findByRole("menuitemcheckbox", { name: "Compact PDF" }));
+    await user.click(screen.getByRole("menuitem", { name: "Export PDF" }));
+    await waitFor(() => expect(share).toHaveBeenCalled());
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/api/export/routines/r1?format=pdf&layout=compact",
+      sameOrigin,
+    );
   });
 
   it("shows the export running on the menu button and repeats a failure in the notices", async () => {

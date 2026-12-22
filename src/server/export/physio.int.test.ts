@@ -7,6 +7,7 @@ import { routines, shareLinks } from "@/db/schema";
 import { getSessionPhysio } from "@/server/auth/session";
 import { revokeShareLink } from "@/server/sharing/mutations";
 import { insertCustomer, insertExercise, insertPlan, insertRoutine } from "@/test/int/content";
+import { pageCount } from "@/test/export-pdf";
 import { createTestPhysio, deleteTestPhysios, type TestPhysio } from "@/test/int/physios";
 
 import { exportForPhysio } from "./physio";
@@ -66,6 +67,22 @@ describe("exportForPhysio", () => {
     expect(res.headers.get("Content-Type")).toBe("application/pdf");
     expect(res.headers.get("Content-Disposition")).toContain("knee-rehab");
     expect((await bytes(res)).subarray(0, 4).toString()).toBe("%PDF");
+  });
+
+  it("exports the compact PDF on one page where the full one takes more", async () => {
+    const customerId = await insertCustomer(physio.id, { firstName: "Ana" });
+    const ex = await insertExercise(physio.id, { name: "Bridge" });
+    const routineId = await insertRoutine(physio.id, customerId, {
+      name: "Long routine",
+      status: "active",
+      items: Array.from({ length: 25 }, () => ({ exerciseId: ex, reps: 10 })),
+    });
+    const full = await call("routine", routineId, "?format=pdf");
+    expect(pageCount(await bytes(full))).toBeGreaterThan(1);
+    const compact = await call("routine", routineId, "?format=pdf&layout=compact");
+    expect(compact.status).toBe(200);
+    expect(compact.headers.get("Content-Type")).toBe("application/pdf");
+    expect(pageCount(await bytes(compact))).toBe(1);
   });
 
   it("exports an owned plan as xlsx", async () => {

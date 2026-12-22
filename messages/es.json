@@ -1621,6 +1621,7 @@
       "pdf": "Exportar PDF",
       "xlsx": "Exportar Excel",
       "qr": "Incluir código QR",
+      "compact": "PDF compacto",
       "exporting": "Exportando…",
       "error": "No se pudo exportar. Probá de nuevo.",
       "ready": {

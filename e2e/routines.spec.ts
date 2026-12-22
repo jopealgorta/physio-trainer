@@ -326,7 +326,7 @@ test("on a phone the routine page opens with one compact row and Save pinned bel
     "Export PDF",
     "Export Excel",
   ]);
-  await expect(menu.getByRole("menuitemcheckbox")).toHaveText(["Include QR code"]);
+  await expect(menu.getByRole("menuitemcheckbox")).toHaveText(["Include QR code", "Compact PDF"]);
   await menu.getByRole("menuitem", { name: "History" }).click();
   await expect(page.getByRole("dialog", { name: "Version history" })).toBeVisible();
   await page.keyboard.press("Escape");

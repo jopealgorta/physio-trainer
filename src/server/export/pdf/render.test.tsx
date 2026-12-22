@@ -3,16 +3,23 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { Image, Link } from "@react-pdf/renderer";
-import { isValidElement, type ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 
-import type { Locale } from "@/i18n/config";
 import { printAccent } from "@/lib/color";
 import { youtubeWatchUrl } from "@/lib/youtube";
-import type { ContentItem } from "@/server/routines/content";
+import {
+  build,
+  elementsOf,
+  fixedTexts,
+  item,
+  pageCount,
+  routine,
+  source,
+  styleOf,
+  textOf,
+} from "@/test/export-pdf";
 
-import { buildExportDocument, type ExportSource, type SourceRoutine } from "../model";
-import { exportTranslators } from "../translate";
+import type { ExportSource, SourceRoutine } from "../model";
 import { ExportPdf } from "./document";
 import { renderExportPdf } from "./render";
 
@@ -26,160 +33,6 @@ const logoFetch = vi.fn(
 const failingFetch = vi.fn(async () => {
   throw new Error("offline");
 }) as unknown as typeof fetch;
-
-function item(index: number, over: Partial<ContentItem> = {}): ContentItem {
-  return {
-    id: `item-${index}`,
-    exerciseId: `ex-${index}`,
-    kind: "strength",
-    name: `Exercise ${index}`,
-    instructions: "Keep your back straight and breathe out on the way up.",
-    holdSeconds: index % 3 === 0 ? 5 : null,
-    restSeconds: 60,
-    side: index % 2 === 0 ? "both" : null,
-    notes: index % 4 === 0 ? "Stop if it hurts." : null,
-    sets: [
-      {
-        reps: 12,
-        repsMax: null,
-        durationSeconds: null,
-        load: null,
-        distanceMeters: null,
-        intensity: null,
-      },
-      {
-        reps: 10,
-        repsMax: null,
-        durationSeconds: null,
-        load: "5 kg",
-        distanceMeters: null,
-        intensity: null,
-      },
-    ],
-    media: [{ videoId: `video${String(index).padStart(6, "0")}`, isShort: false }],
-    ...over,
-  };
-}
-
-function routine(
-  id: string,
-  blocks: SourceRoutine["sections"][number]["blocks"],
-  over: Partial<SourceRoutine> = {},
-) {
-  return {
-    id,
-    name: `Routine ${id}`,
-    notes: null,
-    sessionsPerWeek: 3,
-    sessionsPerDay: null,
-    sections: [{ key: `s-${id}`, name: "", blocks }],
-    phase: null,
-    ...over,
-  } satisfies SourceRoutine;
-}
-
-function source(over: Partial<ExportSource> = {}): ExportSource {
-  return {
-    kind: "routine",
-    customer: { id: "c", firstName: "Ana", locale: "en" },
-    title: "Knee rehab",
-    plans: [],
-    routines: [],
-    planRoutines: [],
-    locale: "en",
-    generatedOn: "2026-10-02",
-    branding: {
-      clinicName: "Kine Sur",
-      logoUrl: "https://storage.example/logo.jpg",
-      accentColor: null,
-      contact: {
-        email: "hola@kinesur.com",
-        phone: "+5491122334455",
-        whatsappUrl: null,
-        website: null,
-      },
-    },
-    shareUrl: "https://physio.example/kinesur/knee-rehab-abc123",
-    ...over,
-  };
-}
-
-async function build(src: ExportSource) {
-  const { t, summary } = await exportTranslators(src.locale as Locale);
-  return { doc: buildExportDocument(src, summary), t };
-}
-
-/** Every string the document tree renders, expanding function components (none use hooks). */
-function textOf(node: ReactNode): string[] {
-  if (typeof node === "string" || typeof node === "number") return [String(node)];
-  if (Array.isArray(node)) return node.flatMap(textOf);
-  if (!isValidElement(node)) return [];
-  const { type, props } = node as { type: unknown; props: { children?: ReactNode } };
-  if (typeof type === "function") return textOf((type as (p: unknown) => ReactNode)(props));
-  return textOf(props.children);
-}
-
-/** The merged style of the first element whose only child is `text`. */
-function styleOf(node: ReactNode, text: string): Record<string, unknown> | null {
-  if (Array.isArray(node)) {
-    for (const child of node) {
-      const found = styleOf(child, text);
-      if (found) return found;
-    }
-    return null;
-  }
-  if (!isValidElement(node)) return null;
-  const { type, props } = node as {
-    type: unknown;
-    props: { children?: ReactNode; style?: unknown };
-  };
-  if (typeof type === "function") return styleOf((type as (p: unknown) => ReactNode)(props), text);
-  if (props.children === text) {
-    const styles = [props.style].flat(Infinity).filter(Boolean) as Record<string, unknown>[];
-    return Object.assign({}, ...styles);
-  }
-  return styleOf(props.children, text);
-}
-
-/** The props of every element of `type` in the tree, expanding function components. */
-function elementsOf(node: ReactNode, type: unknown): Record<string, unknown>[] {
-  if (Array.isArray(node)) return node.flatMap((child) => elementsOf(child, type));
-  if (!isValidElement(node)) return [];
-  const element = node as { type: unknown; props: { children?: ReactNode } };
-  if (typeof element.type === "function") {
-    return elementsOf((element.type as (p: unknown) => ReactNode)(element.props), type);
-  }
-  const own = element.type === type ? [element.props as Record<string, unknown>] : [];
-  return [...own, ...elementsOf(element.props.children, type)];
-}
-
-/** Every fixed text drawn from a render prop, as it reads on `pageNumber` of `totalPages`. */
-function fixedTexts(node: ReactNode, pageNumber: number, totalPages = 3): string[] {
-  if (Array.isArray(node))
-    return node.flatMap((child) => fixedTexts(child, pageNumber, totalPages));
-  if (!isValidElement(node)) return [];
-  const element = node as {
-    type: unknown;
-    props: {
-      children?: ReactNode;
-      render?: (p: { pageNumber: number; totalPages: number }) => unknown;
-    };
-  };
-  if (typeof element.type === "function") {
-    return fixedTexts(
-      (element.type as (p: unknown) => ReactNode)(element.props),
-      pageNumber,
-      totalPages,
-    );
-  }
-  const own = element.props.render
-    ? [String(element.props.render({ pageNumber, totalPages }) ?? "")]
-    : [];
-  return [...own, ...fixedTexts(element.props.children, pageNumber, totalPages)];
-}
-
-const pageCount = (buffer: Buffer) =>
-  (buffer.toString("latin1").match(/\/Type \/Page\b/g) ?? []).length;
 
 const tenExercises = (prefix: string) =>
   source({
