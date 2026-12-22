@@ -127,6 +127,25 @@ describe("exportForPhysio", () => {
       expect(await linkCount(customerId)).toBe(1);
     });
 
+    it("is not created by a PDF without the QR code", async () => {
+      const customerId = await insertCustomer(physio.id);
+      expect((await call("customer", customerId, "?format=pdf&qr=0")).status).toBe(200);
+      expect(await linkCount(customerId)).toBe(0);
+    });
+
+    it("is printed in the PDF, unless the QR code is left out", async () => {
+      const customerId = await insertCustomer(physio.id);
+      const withQr = await bytes(await call("customer", customerId, "?format=pdf"));
+      const [link] = await db
+        .select()
+        .from(shareLinks)
+        .where(eq(shareLinks.customerId, customerId));
+      // Link targets are plain text in the PDF (its page content is compressed).
+      expect(withQr.includes(link!.code)).toBe(true);
+      const withoutQr = await bytes(await call("customer", customerId, "?format=pdf&qr=0"));
+      expect(withoutQr.includes(link!.code)).toBe(false);
+    });
+
     it("is not created by an Excel export", async () => {
       const customerId = await insertCustomer(physio.id);
       expect((await call("customer", customerId, "?format=xlsx")).status).toBe(200);

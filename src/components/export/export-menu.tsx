@@ -17,8 +17,10 @@ import {
 } from "@/components/ui/dialog";
 import {
   DropdownMenu,
+  DropdownMenuCheckboxItem,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import {
@@ -106,20 +108,21 @@ function useShareExport() {
 }
 
 /**
- * "Export" dropdown (spec 14): PDF or Excel of a routine, plan or customer. On a desktop the
- * items are plain download links (the browser streams the file); on touch screens and in the
- * installed app the file is fetched and handed to the share sheet, since a download there opens a
- * viewer with no way back.
+ * "Export" dropdown (spec 14): PDF or Excel of a routine, plan or customer, the PDF with or
+ * without the QR code to the live link. On a desktop the items are plain download links (the
+ * browser streams the file); on touch screens and in the installed app the file is fetched and
+ * handed to the share sheet, since a download there opens a viewer with no way back.
  */
 export function ExportMenu({ target }: { target: ExportTarget }) {
   const t = useTranslations("Export.menu");
+  const [qr, setQr] = useState(true);
   const share = useShareSheet();
   const exporter = useShareExport();
   const { pending } = exporter;
 
   const base = `/api/export/${target.kind}/${target.id}`;
   const hrefs = {
-    pdf: `${base}?format=pdf`,
+    pdf: `${base}?format=pdf${qr ? "" : "&qr=0"}`,
     xlsx: `${base}?format=xlsx`,
   } satisfies Record<ExportFormat, string>;
   const exportAs = (format: ExportFormat) => void exporter.run(hrefs[format], `export.${format}`);
@@ -130,6 +133,12 @@ export function ExportMenu({ target }: { target: ExportTarget }) {
 
   const { onCloseAutoFocus } = usePageAction("exportPdf", menuItem("pdf", 30));
   usePageAction("exportXlsx", menuItem("xlsx", 31));
+  usePageAction("exportQr", {
+    label: t("qr"),
+    order: 32,
+    checked: qr,
+    onSelect: () => setQr((value) => !value),
+  });
   usePageNotice(
     "export",
     exporter.failed
@@ -170,6 +179,14 @@ export function ExportMenu({ target }: { target: ExportTarget }) {
         <DropdownMenuContent align="end" className="min-w-52">
           {item("pdf")}
           {item("xlsx")}
+          <DropdownMenuSeparator />
+          <DropdownMenuCheckboxItem
+            checked={qr}
+            onCheckedChange={(value) => setQr(value === true)}
+            onSelect={(event) => event.preventDefault()}
+          >
+            {t("qr")}
+          </DropdownMenuCheckboxItem>
         </DropdownMenuContent>
       </DropdownMenu>
       {pending ? (

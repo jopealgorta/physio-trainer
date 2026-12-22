@@ -1620,6 +1620,7 @@
       "trigger": "Export",
       "pdf": "Export PDF",
       "xlsx": "Export Excel",
+      "qr": "Include QR code",
       "exporting": "Exporting…",
       "error": "Couldn't export. Try again.",
       "ready": {
