@@ -116,6 +116,7 @@ describe("CustomerHeader", () => {
       "Export PDF",
       "Export Excel",
       "Include QR code",
+      "Compact PDF",
       "Archive",
     ]);
   });

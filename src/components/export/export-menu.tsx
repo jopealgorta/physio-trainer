@@ -31,9 +31,13 @@ import {
   shareFile,
 } from "@/lib/export-file";
 import { useMediaQuery } from "@/lib/use-media-query";
+import { useStoredFlag } from "@/lib/use-stored-flag";
 
 type ExportFormat = "pdf" | "xlsx";
 type ExportTarget = { kind: "routines" | "plans" | "customers"; id: string };
+
+/** Remembers "Compact PDF" on this device. */
+const COMPACT_KEY = "export:compact-pdf";
 
 /** How long an export error stays up when nothing else clears it. */
 const ERROR_MS = 8000;
@@ -112,17 +116,19 @@ function useShareExport() {
  * without the QR code to the live link. On a desktop the items are plain download links (the
  * browser streams the file); on touch screens and in the installed app the file is fetched and
  * handed to the share sheet, since a download there opens a viewer with no way back.
+ * "Compact PDF" switches the PDF to its one-page exercise list.
  */
 export function ExportMenu({ target }: { target: ExportTarget }) {
   const t = useTranslations("Export.menu");
   const [qr, setQr] = useState(true);
+  const [compact, setCompact] = useStoredFlag(COMPACT_KEY);
   const share = useShareSheet();
   const exporter = useShareExport();
   const { pending } = exporter;
 
   const base = `/api/export/${target.kind}/${target.id}`;
   const hrefs = {
-    pdf: `${base}?format=pdf${qr ? "" : "&qr=0"}`,
+    pdf: `${base}?format=pdf${qr ? "" : "&qr=0"}${compact ? "&layout=compact" : ""}`,
     xlsx: `${base}?format=xlsx`,
   } satisfies Record<ExportFormat, string>;
   const exportAs = (format: ExportFormat) => void exporter.run(hrefs[format], `export.${format}`);
@@ -138,6 +144,12 @@ export function ExportMenu({ target }: { target: ExportTarget }) {
     order: 32,
     checked: qr,
     onSelect: () => setQr((value) => !value),
+  });
+  usePageAction("exportCompact", {
+    label: t("compact"),
+    order: 33,
+    checked: compact,
+    onSelect: () => setCompact(!compact),
   });
   usePageNotice(
     "export",
@@ -186,6 +198,13 @@ export function ExportMenu({ target }: { target: ExportTarget }) {
             onSelect={(event) => event.preventDefault()}
           >
             {t("qr")}
+          </DropdownMenuCheckboxItem>
+          <DropdownMenuCheckboxItem
+            checked={compact}
+            onCheckedChange={setCompact}
+            onSelect={(event) => event.preventDefault()}
+          >
+            {t("compact")}
           </DropdownMenuCheckboxItem>
         </DropdownMenuContent>
       </DropdownMenu>

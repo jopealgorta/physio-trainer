@@ -120,6 +120,38 @@ test.describe("export", () => {
     expect(await linkCount(customerId)).toBe(1);
   });
 
+  test("the compact PDF downloads, and the choice is remembered", async ({
+    physioPage: page,
+    physio,
+    isMobile,
+  }) => {
+    const customerId = await insertCustomer(physio.id);
+    const routineId = await insertRoutine(physio.id, customerId, "Compact routine");
+    const openMenu = async () => {
+      const exportButton = page.getByRole("button", { name: "Export", exact: true });
+      await ((await phoneMenu(page, exportButton)) ?? exportButton).click();
+      return page.getByRole("menuitemcheckbox", { name: "Compact PDF" });
+    };
+
+    await stubShareSheet(page);
+    await page.goto(`/routines/${routineId}`);
+    const toggle = await openMenu();
+    await expect(toggle).not.toBeChecked();
+    await toggle.click();
+    await expect(toggle).toBeChecked();
+    await page.keyboard.press("Escape");
+
+    // A desktop download is not reported as a request of the page.
+    const url = isMobile
+      ? page.waitForRequest(/\/api\/export\//).then((request) => request.url())
+      : page.waitForEvent("download").then((download) => download.url());
+    await expectExport(page, isMobile, "Export PDF", "pdf", "%PDF");
+    expect(await url).toContain("layout=compact");
+
+    await page.reload();
+    await expect(await openMenu()).toBeChecked();
+  });
+
   test("a plan downloads as PDF", async ({ physioPage: page, physio, isMobile }) => {
     const customerId = await insertCustomer(physio.id);
     const routineId = await insertRoutine(physio.id, customerId, "Plan routine", {

@@ -4,40 +4,37 @@ import {
   Link,
   Page,
   Path,
-  Polygon,
   StyleSheet,
   Svg,
   Text,
   View,
 } from "@react-pdf/renderer";
 
-import { CALENDAR_DATE_FORMAT, calendarDateToDate } from "@/lib/calendar-date";
-import { normalizeHex, printAccent } from "@/lib/color";
 import { type Weekday, weekdayName } from "@/lib/plans";
 import { qrCode } from "@/lib/qr";
 
-import type {
-  ExportBlock,
-  ExportDocument,
-  ExportItem,
-  ExportPhase,
-  ExportPlan,
-  ExportRoutine,
-} from "../model";
+import type { ExportDocument, ExportItem, ExportPlan, ExportRoutine } from "../model";
 import { type ExportTranslate, frequencyLine } from "../translate";
 import { PDF_FONT } from "./fonts";
-
-/**
- * Greyscale-safe palette: the PDF is often printed in black and white. The clinic accent (made
- * readable as small text on paper) is used sparingly: the title rule, section headings, the
- * superset bar and video links.
- */
-const FOREGROUND = "#171717";
-const SECONDARY = "#525252";
-const MUTED = "#737373";
-const RULE = "#d4d4d4";
-const LIGHT_RULE = "#e5e5e5";
-const CALLOUT = "#f5f5f5";
+import {
+  accentOf,
+  CALLOUT,
+  contactParts,
+  type Context,
+  FOREGROUND,
+  formatDay,
+  type ItemRowData,
+  LIGHT_RULE,
+  MUTED,
+  phaseLine,
+  PlayIcon,
+  type Row,
+  rowKey,
+  rows,
+  RULE,
+  RunningHeader,
+  SECONDARY,
+} from "./shared";
 
 const MARGIN = 40;
 const GUTTER = 24;
@@ -61,27 +58,6 @@ const styles = StyleSheet.create({
     paddingBottom: 100,
     // No lineHeight here: react-pdf 4.9 then lays the fixed footer out at the top of a page that
     // starts with a break and drops its border and page number. Set it per text style instead.
-  },
-  runningTitle: {
-    position: "absolute",
-    top: 20,
-    left: MARGIN,
-    width: 340,
-    fontSize: 8,
-    color: MUTED,
-    maxLines: 1,
-    textOverflow: "ellipsis",
-  },
-  runningCustomer: {
-    position: "absolute",
-    top: 20,
-    right: MARGIN,
-    width: 150,
-    fontSize: 8,
-    color: MUTED,
-    textAlign: "right",
-    maxLines: 1,
-    textOverflow: "ellipsis",
   },
   header: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start" },
   brand: { flexDirection: "row", alignItems: "center", flexShrink: 1, marginRight: 16 },
@@ -208,55 +184,8 @@ const styles = StyleSheet.create({
   pageNumber: { fontSize: 8, color: SECONDARY, width: 120, textAlign: "right", flexShrink: 0 },
 });
 
-const formatDay = (locale: string, day: string) =>
-  new Intl.DateTimeFormat(locale, CALENDAR_DATE_FORMAT).format(calendarDateToDate(day));
-
-function phaseLine(phase: ExportPhase | null, locale: string, t: ExportTranslate): string | null {
-  if (!phase) return null;
-  const parts: string[] = [];
-  if (phase.label) parts.push(t("pdf.phase", { label: phase.label }));
-  const { startsOn, endsOn } = phase;
-  if (startsOn && endsOn) {
-    parts.push(
-      t("pdf.dateRange", { from: formatDay(locale, startsOn), to: formatDay(locale, endsOn) }),
-    );
-  } else if (startsOn) {
-    parts.push(t("pdf.from", { date: formatDay(locale, startsOn) }));
-  } else if (endsOn) {
-    parts.push(t("pdf.until", { date: formatDay(locale, endsOn) }));
-  }
-  return parts.length > 0 ? parts.join(" · ") : null;
-}
-
-type Context = {
-  doc: ExportDocument;
-  t: ExportTranslate;
-  /** The clinic accent, readable as small text on white; neutral without one. */
-  accent: string;
-};
-
-function accentOf(doc: ExportDocument): string {
-  const { accentColor } = doc.branding;
-  return accentColor && normalizeHex(accentColor) ? printAccent(accentColor) : FOREGROUND;
-}
-
 function Header({ doc, t, accent, logo }: Context & { logo: string | null }) {
-  const contact = doc.branding.contact;
-  const parts = contact
-    ? [
-        contact.email ? (
-          <Link key="email" src={`mailto:${contact.email}`} style={styles.contactLink}>
-            {contact.email}
-          </Link>
-        ) : null,
-        contact.phone ? <Text key="phone">{contact.phone}</Text> : null,
-        contact.website ? (
-          <Link key="website" src={contact.website} style={styles.contactLink}>
-            {contact.website.replace(/^https?:\/\//, "").replace(/\/$/, "")}
-          </Link>
-        ) : null,
-      ].filter((part) => part !== null)
-    : [];
+  const parts = contactParts(doc, styles.contactLink);
   return (
     <View>
       <View style={styles.header}>
@@ -287,27 +216,6 @@ function Header({ doc, t, accent, logo }: Context & { logo: string | null }) {
         <View style={[styles.ruleAccent, { backgroundColor: accent }]} />
       </View>
     </View>
-  );
-}
-
-/** The document title and customer, at the top of every page after the first. */
-function RunningHeader({ doc, t }: Pick<Context, "doc" | "t">) {
-  const title = doc.title ?? t("pdf.allTitle");
-  const customer = t("pdf.forCustomer", { name: doc.customer.firstName });
-  return (
-    <>
-      {/* One line each, however long the title or name: page content starts right below. */}
-      <Text
-        style={styles.runningTitle}
-        fixed
-        render={({ pageNumber }) => (pageNumber > 1 ? title : "")}
-      />
-      <Text
-        style={styles.runningCustomer}
-        fixed
-        render={({ pageNumber }) => (pageNumber > 1 ? customer : "")}
-      />
-    </>
   );
 }
 
@@ -352,10 +260,7 @@ function PlanSection({ plan, spaced, doc, t }: Context & { plan: ExportPlan; spa
 function VideoLink({ url, t, accent }: Pick<Context, "t" | "accent"> & { url: string }) {
   return (
     <Link src={url} style={styles.video}>
-      {/* A play triangle: Outfit has no ▶ glyph. */}
-      <Svg style={styles.play} viewBox="0 0 11 13">
-        <Polygon points="0,0 11,6.5 0,13" fill={accent} />
-      </Svg>
+      <PlayIcon color={accent} style={styles.play} />
       <Text style={[styles.videoLabel, { color: accent }]}>{t("pdf.watchVideo")}</Text>
     </Link>
   );
@@ -391,50 +296,6 @@ function ItemRow({ item, number, t, accent }: Context & { item: ExportItem; numb
     </View>
   );
 }
-
-/**
- * One exercise, numbered 1, 2, 3… through the routine or labelled A1, A2 inside a superset;
- * superset members carry the group's left rule, the first one its caption too.
- */
-type ItemRowData = {
-  kind: "item";
-  item: ExportItem;
-  number: string;
-  caption: string | null;
-  inGroup: boolean;
-};
-/** A section heading, shown only when the routine has two or more non-empty sections. */
-type HeadingRow = { kind: "heading"; name: string };
-type Row = ItemRowData | HeadingRow;
-
-function rows(routine: ExportRoutine, t: ExportTranslate): Row[] {
-  let singles = 0;
-  return routine.sections.flatMap((section): Row[] => {
-    const heading: Row[] = routine.sectionHeadings ? [{ kind: "heading", name: section.name }] : [];
-    const items = section.blocks.flatMap((block: ExportBlock): ItemRowData[] => {
-      if (block.kind === "single") {
-        singles += 1;
-        const number = String(singles);
-        return [{ kind: "item", item: block.item, number, caption: null, inGroup: false }];
-      }
-      const caption =
-        block.restSeconds !== null
-          ? t("pdf.supersetRest", { seconds: block.restSeconds })
-          : t("pdf.superset");
-      return block.items.map((item, index) => ({
-        kind: "item",
-        item,
-        number: item.label ?? "",
-        caption: index === 0 ? caption : null,
-        inGroup: true,
-      }));
-    });
-    return [...heading, ...items];
-  });
-}
-
-const rowKey = (row: Row, index: number) =>
-  row.kind === "heading" ? `heading-${index}` : row.item.id;
 
 /** Consecutive members' left rules touch, so a superset reads as one. */
 function RowView({ row, ...context }: Context & { row: ItemRowData }) {
@@ -575,7 +436,7 @@ export function ExportPdf({ doc, t, logo }: ExportPdfProps) {
     >
       <Page size="A4" style={styles.page}>
         {/* Fixed chrome goes first: react-pdf only repeats it on pages laid out after it. */}
-        <RunningHeader doc={doc} t={t} />
+        <RunningHeader doc={doc} t={t} margin={MARGIN} />
         <Footer doc={doc} t={t} />
         <Header {...context} logo={logo} />
         {doc.isEmpty ? (

@@ -68,7 +68,7 @@ export async function exportForPhysio(
   );
   const body =
     query.format === "pdf"
-      ? await renderExportPdf(doc, t)
+      ? await renderExportPdf(doc, t, { layout: query.layout })
       : await renderExportXlsx(doc, t, summary);
   return fileResponse(body, query.format, data.title ?? data.customer.firstName, today);
 }

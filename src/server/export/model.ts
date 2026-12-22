@@ -13,6 +13,8 @@ import { youtubeWatchUrl } from "@/lib/youtube";
 import type { ContentItem, RoutineContent } from "@/server/routines/content";
 
 export type ExportFormat = "pdf" | "xlsx";
+/** `compact`: the exercise list alone, fitted to one page when possible. */
+export type PdfLayout = "full" | "compact";
 export type ExportKind = "routine" | "plan" | "customer";
 export type ExportPhase = { label: string | null; startsOn: string | null; endsOn: string | null };
 

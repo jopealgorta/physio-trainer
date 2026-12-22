@@ -3,12 +3,17 @@ import { renderToBuffer } from "@react-pdf/renderer";
 import { LOGO_MAX_BYTES } from "@/lib/branding";
 import { fetchImageDataUri } from "@/server/images";
 
-import type { ExportDocument } from "../model";
+import type { ExportDocument, PdfLayout } from "../model";
 import type { ExportTranslate } from "../translate";
+import { type CompactDensity, ExportPdfCompact } from "./compact";
 import { ExportPdf } from "./document";
 import { registerFonts } from "./fonts";
 
-export type PdfDeps = { fetchImpl?: typeof fetch };
+export type PdfOptions = {
+  /** `compact`: one line per exercise, on one page when it fits. */
+  layout?: PdfLayout;
+  fetchImpl?: typeof fetch;
+};
 
 /**
  * The branded A4 PDF. The clinic logo, its only image, is fetched up front and embedded as a data
@@ -17,13 +22,24 @@ export type PdfDeps = { fetchImpl?: typeof fetch };
 export async function renderExportPdf(
   doc: ExportDocument,
   t: ExportTranslate,
-  deps: PdfDeps = {},
+  { layout = "full", fetchImpl }: PdfOptions = {},
 ): Promise<Buffer> {
   registerFonts();
-  const { fetchImpl } = deps;
   const logo = doc.branding.logoUrl
     ? await fetchImageDataUri(doc.branding.logoUrl, { maxBytes: LOGO_MAX_BYTES, fetchImpl })
     : null;
   // Called directly (no hooks) so renderToBuffer gets the <Document> element it expects.
-  return renderToBuffer(ExportPdf({ doc, t, logo }));
+  if (layout === "full") return renderToBuffer(ExportPdf({ doc, t, logo }));
+
+  const compact = async (density: CompactDensity) => {
+    let pages = 1;
+    const onTotalPages = (total: number) => (pages = total);
+    const buffer = await renderToBuffer(ExportPdfCompact({ doc, t, logo, density, onTotalPages }));
+    return { buffer, pages };
+  };
+  // The tight spacing is worth it only when it saves the second page.
+  const normal = await compact("normal");
+  if (normal.pages === 1) return normal.buffer;
+  const tight = await compact("tight");
+  return tight.pages === 1 ? tight.buffer : normal.buffer;
 }

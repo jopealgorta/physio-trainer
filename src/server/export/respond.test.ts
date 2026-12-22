@@ -7,17 +7,21 @@ const q = (qs: string) => parseExportQuery(new URL(`https://x.test/api/export/ro
 
 describe("parseExportQuery", () => {
   it("reads the format, with the QR code unless told otherwise", () => {
-    expect(q("?format=pdf")).toEqual({ format: "pdf", qr: true });
-    expect(q("?format=xlsx")).toEqual({ format: "xlsx", qr: true });
+    expect(q("?format=pdf")).toEqual({ format: "pdf", qr: true, layout: "full" });
+    expect(q("?format=xlsx")).toEqual({ format: "xlsx", qr: true, layout: "full" });
   });
   it("leaves the QR code out for qr=0 only", () => {
-    expect(q("?format=pdf&qr=0")).toEqual({ format: "pdf", qr: false });
-    expect(q("?format=pdf&qr=1")).toEqual({ format: "pdf", qr: true });
-    expect(q("?format=pdf&qr=")).toEqual({ format: "pdf", qr: true });
+    expect(q("?format=pdf&qr=0")).toEqual({ format: "pdf", qr: false, layout: "full" });
+    expect(q("?format=pdf&qr=1")).toEqual({ format: "pdf", qr: true, layout: "full" });
+    expect(q("?format=pdf&qr=")).toEqual({ format: "pdf", qr: true, layout: "full" });
   });
   it("ignores the retired tracking parameter, so old URLs keep working", () => {
-    expect(q("?format=pdf&tracking=0")).toEqual({ format: "pdf", qr: true });
-    expect(q("?format=xlsx&tracking=yes")).toEqual({ format: "xlsx", qr: true });
+    expect(q("?format=pdf&tracking=0")).toEqual({ format: "pdf", qr: true, layout: "full" });
+    expect(q("?format=xlsx&tracking=yes")).toEqual({ format: "xlsx", qr: true, layout: "full" });
+  });
+  it("reads the compact layout, and takes anything else as the full one", () => {
+    expect(q("?format=pdf&layout=compact")).toMatchObject({ format: "pdf", layout: "compact" });
+    expect(q("?format=pdf&layout=tiny")).toMatchObject({ format: "pdf", layout: "full" });
   });
   it("rejects a missing or unknown format", () => {
     expect(q("?format=doc")).toBeNull();
