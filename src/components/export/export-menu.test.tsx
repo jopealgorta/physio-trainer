@@ -90,9 +90,29 @@ describe("ExportMenu on a desktop", () => {
       "href",
       "/api/export/routines/r1?format=xlsx",
     );
-    // The paper tracking boxes are gone, and so is their toggle.
-    expect(screen.queryByRole("menuitemcheckbox")).not.toBeInTheDocument();
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("includes the QR code by default and leaves it out of the PDF when unticked", async () => {
+    const user = userEvent.setup();
+    setup();
+    await user.click(screen.getByRole("button", { name: "Export" }));
+    const toggle = await screen.findByRole("menuitemcheckbox", { name: "Include QR code" });
+    expect(toggle).toBeChecked();
+
+    // The menu stays open, so the PDF is one more click away.
+    await user.click(toggle);
+    expect(toggle).not.toBeChecked();
+    const pdf = screen.getByRole("menuitem", { name: "Export PDF" });
+    expect(pdf).toHaveAttribute("href", "/api/export/routines/r1?format=pdf&qr=0");
+    // Excel never has a QR code.
+    expect(screen.getByRole("menuitem", { name: "Export Excel" })).toHaveAttribute(
+      "href",
+      "/api/export/routines/r1?format=xlsx",
+    );
+
+    await user.click(toggle);
+    expect(pdf).toHaveAttribute("href", "/api/export/routines/r1?format=pdf");
   });
 });
 
@@ -107,6 +127,17 @@ describe("ExportMenu on a touch screen", () => {
     expect(share.mock.calls[0]![0].files[0].name).toBe("knee.pdf");
     expect(clicked).toEqual([]);
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("fetches the PDF without the QR code when unticked", async () => {
+    const share = touchWithShare();
+    const user = userEvent.setup();
+    setup();
+    await user.click(screen.getByRole("button", { name: "Export" }));
+    await user.click(await screen.findByRole("menuitemcheckbox", { name: "Include QR code" }));
+    await user.click(screen.getByRole("menuitem", { name: "Export PDF" }));
+    await waitFor(() => expect(share).toHaveBeenCalled());
+    expect(fetchMock).toHaveBeenCalledWith("/api/export/routines/r1?format=pdf&qr=0", sameOrigin);
   });
 
   it("downloads the fetched file where files cannot be shared", async () => {
@@ -228,9 +259,23 @@ describe("ExportMenu in a page's More actions menu", () => {
   it("offers PDF and Excel as downloads on a desktop", async () => {
     const user = userEvent.setup();
     inMenu();
-    expect(await menuActions(user)).toEqual(["Export PDF", "Export Excel"]);
+    expect(await menuActions(user)).toEqual(["Export PDF", "Export Excel", "Include QR code"]);
     await user.click(screen.getByRole("button", { name: "More actions" }));
     expect(await screen.findByRole("menuitem", { name: "Export PDF" })).toHaveAttribute("download");
+  });
+
+  it("leaves the QR code out from there too", async () => {
+    const user = userEvent.setup();
+    inMenu();
+    await user.click(screen.getByRole("button", { name: "More actions" }));
+    const toggle = await screen.findByRole("menuitemcheckbox", { name: "Include QR code" });
+    expect(toggle).toBeChecked();
+    await user.click(toggle);
+    expect(toggle).not.toBeChecked();
+    expect(screen.getByRole("menuitem", { name: "Export PDF" })).toHaveAttribute(
+      "href",
+      "/api/export/routines/r1?format=pdf&qr=0",
+    );
   });
 
   it("exports from there on a touch screen", async () => {

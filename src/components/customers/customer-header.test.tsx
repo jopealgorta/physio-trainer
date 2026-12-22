@@ -111,7 +111,13 @@ describe("CustomerHeader", () => {
   it("puts Edit and Export in the menu on phones, then Archive; Share stays a button", async () => {
     const user = userEvent.setup();
     setup();
-    expect(await menuActions(user)).toEqual(["Edit", "Export PDF", "Export Excel", "Archive"]);
+    expect(await menuActions(user)).toEqual([
+      "Edit",
+      "Export PDF",
+      "Export Excel",
+      "Include QR code",
+      "Archive",
+    ]);
   });
 
   it("offers Restore for an archived customer", async () => {
