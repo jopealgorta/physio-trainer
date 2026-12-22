@@ -120,7 +120,7 @@ function itemRow(
   summary: PrescriptionTranslate,
 ): ExcelJS.CellValue[] {
   return [
-    item.label ?? "",
+    numberOrText(item.label),
     section,
     item.name,
     item.columns.count,
@@ -156,7 +156,7 @@ function routineSheet(
   if (routine?.notes) notesRow(sheet, routine.notes, COLUMN_WIDTHS.length, 200);
   else sheet.addRow([]);
   const keys = [
-    "group",
+    "number",
     "section",
     "exercise",
     "sets",
@@ -185,6 +185,8 @@ function routineSheet(
     for (const block of section.blocks) {
       for (const item of block.kind === "single" ? [block.item] : block.items) {
         const row = sheet.addRow(itemRow(item, section.name, summary));
+        // "1" is a number and "2A" text: aligned the same, they read as one sequence.
+        row.getCell(1).alignment = { horizontal: "left" };
         row.getCell(INSTRUCTIONS_COLUMN).alignment = { wrapText: true, vertical: "top" };
       }
     }

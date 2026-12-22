@@ -365,10 +365,10 @@ const isLong = (item: ExportItem) => (item.instructions?.length ?? 0) > LONG_INS
 /** A heading moves with the exercise after it, unless that exercise must be free to break. */
 const keepsWithNext = (row: Row | undefined) => !(row?.kind === "item" && isLong(row.item));
 
-function ItemRow({ item, number, t, accent }: Context & { item: ExportItem; number: string }) {
+function ItemRow({ item, t, accent }: Context & { item: ExportItem }) {
   return (
     <View style={styles.item} wrap={isLong(item)}>
-      <Text style={styles.number}>{number}</Text>
+      <Text style={styles.number}>{item.label}</Text>
       <View style={styles.body}>
         {/* A long exercise may break across pages, but never between its name and dose. */}
         <View wrap={false}>
@@ -393,13 +393,12 @@ function ItemRow({ item, number, t, accent }: Context & { item: ExportItem; numb
 }
 
 /**
- * One exercise, numbered 1, 2, 3… through the routine or labelled A1, A2 inside a superset;
- * superset members carry the group's left rule, the first one its caption too.
+ * One exercise, labelled 1, 2A, 2B, 3… through the routine; superset members carry the group's
+ * left rule, the first one its caption too.
  */
 type ItemRowData = {
   kind: "item";
   item: ExportItem;
-  number: string;
   caption: string | null;
   inGroup: boolean;
 };
@@ -408,14 +407,11 @@ type HeadingRow = { kind: "heading"; name: string };
 type Row = ItemRowData | HeadingRow;
 
 function rows(routine: ExportRoutine, t: ExportTranslate): Row[] {
-  let singles = 0;
   return routine.sections.flatMap((section): Row[] => {
     const heading: Row[] = routine.sectionHeadings ? [{ kind: "heading", name: section.name }] : [];
     const items = section.blocks.flatMap((block: ExportBlock): ItemRowData[] => {
       if (block.kind === "single") {
-        singles += 1;
-        const number = String(singles);
-        return [{ kind: "item", item: block.item, number, caption: null, inGroup: false }];
+        return [{ kind: "item", item: block.item, caption: null, inGroup: false }];
       }
       const caption =
         block.restSeconds !== null
@@ -424,7 +420,6 @@ function rows(routine: ExportRoutine, t: ExportTranslate): Row[] {
       return block.items.map((item, index) => ({
         kind: "item",
         item,
-        number: item.label ?? "",
         caption: index === 0 ? caption : null,
         inGroup: true,
       }));
@@ -448,7 +443,7 @@ function RowView({ row, ...context }: Context & { row: ItemRowData }) {
           {row.caption}
         </Text>
       ) : null}
-      <ItemRow item={row.item} number={row.number} {...context} />
+      <ItemRow item={row.item} {...context} />
     </View>
   );
 }

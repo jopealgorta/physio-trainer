@@ -8,7 +8,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { YouTubeThumbnail } from "@/components/library/youtube-thumbnail";
 import { Button } from "@/components/ui/button";
 import { formatPrescription, type PrescriptionTranslate } from "@/lib/prescription";
-import { visibleSections } from "@/lib/routine-sections";
+import { exerciseLabel, sectionStarts, visibleSections } from "@/lib/routine-sections";
 import { cn } from "@/lib/utils";
 import type { PatientExerciseLog } from "@/server/patient/log-exercise";
 import type { PatientItem, PatientSection } from "@/server/patient/view";
@@ -129,11 +129,7 @@ export function ExerciseList({
 
   const shown = visibleSections(sections);
   const SectionHeading = sectionHeadingLevel === 4 ? "h4" : "h3";
-  // First number of each section: numbering continues across sections.
-  const starts: number[] = [];
-  shown.sections.forEach((_, index) => {
-    starts.push(index === 0 ? 1 : starts[index - 1]! + shown.sections[index - 1]!.blocks.length);
-  });
+  const starts = sectionStarts(shown.sections);
   return (
     <div className="grid gap-4">
       {shown.sections.map((section, sectionIndex) => {
@@ -158,7 +154,7 @@ export function ExerciseList({
                   <ExerciseRow
                     key={block.item.id}
                     item={block.item}
-                    position={start + index}
+                    label={exerciseLabel(start + index)}
                     logs={logsFor(block.item)}
                     {...workout}
                   />
@@ -176,10 +172,11 @@ export function ExerciseList({
                         ) : null}
                       </header>
                       <ul className="grid gap-2">
-                        {block.items.map((item) => (
+                        {block.items.map((item, memberIndex) => (
                           <ExerciseRow
                             key={item.id}
                             item={item}
+                            label={exerciseLabel(start + index, memberIndex)}
                             logs={logsFor(item)}
                             {...workout}
                           />
@@ -199,14 +196,15 @@ export function ExerciseList({
 
 function ExerciseRow({
   item,
-  position,
+  label,
   logs,
   currentItemId,
   doneSets,
   currentRef,
 }: {
   item: PatientItem;
-  position?: number;
+  /** Its number in the routine: "1", or "2A" inside a superset. */
+  label: string;
   logs?: RowLogs;
 } & WorkoutProps) {
   const t = useTranslations("Patient");
@@ -264,8 +262,7 @@ function ExerciseRow({
               onClick={openDetail}
               className="focus-visible:ring-ring/50 rounded-sm text-left outline-none hover:underline focus-visible:ring-[3px]"
             >
-              {position ? <span className="text-muted-foreground mr-1">{position}.</span> : null}
-              {item.name}
+              <span className="text-muted-foreground">{label}.</span> {item.name}
             </button>
           </h4>
           {prescription ? (

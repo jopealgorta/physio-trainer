@@ -164,7 +164,7 @@ describe("buildExportDocument", () => {
     expect(week[4].entries).toEqual([]);
     expect(week.map((day) => day.notes)).toEqual([null, null, "Easy day", null, null, null, null]);
   });
-  it("labels supersets", () => {
+  it("numbers singles and supersets in one sequence, with a letter per superset member", () => {
     const doc = buildExportDocument(
       source({
         routines: [
@@ -178,14 +178,11 @@ describe("buildExportDocument", () => {
       t,
     );
     const blocks = doc.routines[0].sections[0].blocks;
-    expect(blocks[0]).toMatchObject({ kind: "group", label: "A" });
-    if (blocks[0].kind === "group") {
-      expect(blocks[0].items.map((i) => i.label)).toEqual(["A1", "A2"]);
-    }
-    expect(blocks[1]).toMatchObject({ kind: "single", item: { label: null } });
-    expect(blocks[2]).toMatchObject({ kind: "group", label: "B" });
+    expect(blocks[0]).toMatchObject({ kind: "group", items: [{ label: "1A" }, { label: "1B" }] });
+    expect(blocks[1]).toMatchObject({ kind: "single", item: { label: "2" } });
+    expect(blocks[2]).toMatchObject({ kind: "group", items: [{ label: "3A" }, { label: "3B" }] });
   });
-  it("drops empty sections and continues superset letters across sections", () => {
+  it("drops empty sections and continues numbering across sections", () => {
     const doc = buildExportDocument(
       source({
         routines: [
@@ -204,11 +201,9 @@ describe("buildExportDocument", () => {
     const r = doc.routines[0];
     expect(r.sections.map((s) => s.name)).toEqual(["Warm-up", "Main"]);
     expect(r.sectionHeadings).toBe(true);
-    expect(r.sections[0].blocks[0]).toMatchObject({ kind: "group", label: "A" });
-    expect(r.sections[1].blocks[0]).toMatchObject({ kind: "group", label: "B" });
-    if (r.sections[1].blocks[0].kind === "group") {
-      expect(r.sections[1].blocks[0].items.map((i) => i.label)).toEqual(["B1", "B2"]);
-    }
+    expect(r.sections[0].blocks[0]).toMatchObject({ items: [{ label: "1A" }, { label: "1B" }] });
+    expect(r.sections[1].blocks[0]).toMatchObject({ items: [{ label: "2A" }, { label: "2B" }] });
+    expect(r.sections[1].blocks[1]).toMatchObject({ item: { label: "3" } });
   });
   it("shows section headings only with two or more non-empty sections", () => {
     const doc = buildExportDocument(

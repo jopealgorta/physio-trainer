@@ -29,8 +29,8 @@ code that opens the live link, so a printed sheet always leads back to the lates
    name; date generated. From page 2 on, a running header repeats the title and customer.
 2. For a plan: a week overview table (days × routines), then each routine.
 3. For each routine: name, phase label/date range, notes (in a callout); exercise rows with a
-   number (1, 2, 3… through the routine; A1, A2 inside a superset), name, prescription summary
-   (`formatPrescription`), item notes, full instructions, and a "Watch video" link when the
+   number (1, 2A, 2B, 3… through the routine; a superset takes one number), name,
+   prescription summary (`formatPrescription`), item notes, full instructions, and a "Watch video" link when the
    exercise has one. Note (spec 05): the prescription is per set (+ per item) since spec 05;
    render it with `formatPrescription`, and mark supersets.
 4. Footer: QR code + short URL of the share link (customer link by default), page numbers. The
@@ -42,11 +42,11 @@ sparingly (see "Decisions made during implementation").
 
 **Excel**:
 
-- Sheet "Overview" (plan week grid), one sheet per routine: columns Exercise, Sets, Reps,
-  Hold, Duration, Rest, Load, Side, Notes, Instructions, Video link (signed/public page link).
+- Sheet "Overview" (plan week grid), one sheet per routine: columns #, Section, Exercise,
+  Sets, Reps, Hold, Duration, Rest, Load, Side, Notes, Instructions, Video link (signed/public page link).
 - Header rows with physio and customer name; frozen header; column widths set.
 - Note (spec 05): sets differ per set, so the Sets/Reps/Duration/Load columns hold the
-  `formatPrescription` parts (or one row per set); superset members share a group label.
+  `formatPrescription` parts (or one row per set); superset members share a number (2A, 2B).
 
 ## Technical approach
 
@@ -153,8 +153,8 @@ Namespace `Export`; dates/units localised to the customer's locale.
   UTF-8 `filename*` (RFC 5987).
 - **Excel.** There is one row per exercise. A value that differs per set is joined
   ("12 / 10 / 8") and collapses to one value when every set matches; numbers stay numeric when
-  single-valued. Superset members share a group label (A1, A2). Routine notes and frequency sit
-  above the frozen header row (row 6).
+  single-valued. The "#" column numbers every exercise as the PDF does (1, 2A, 2B, 3). Routine
+  notes and frequency sit above the frozen header row (row 6).
 - **Unrelated test fix.** Two `plan-board.test.tsx` tests raced `useOptimistic` reverting
   (`main` CI was red on them); they now hold the action pending while they assert.
 
@@ -173,9 +173,11 @@ numbers and the polish below were in scope, a labelled prescription strip was no
 - **Video link.** "Watch video" with a drawn play triangle (Outfit has no ▶ glyph), in a right
   column level with the exercise name, linking `item.videoUrl`. The right column also keeps
   instruction lines to a comfortable length now the thumbnail column is gone.
-- **Numbers.** A left gutter numbers single exercises 1, 2, 3… through a routine (across its
-  sections, restarting per routine); superset members keep A1, A2. The superset bar sits in the
-  page margin so every name lines up.
+- **Numbers.** A left gutter numbers exercises through a routine (across its sections, restarting
+  per routine): 1, 2A, 2B, 3. A single exercise or a superset takes one number, and superset members
+  add a letter (revised 2026-12-22, was A1, A2). `sectionStarts` and `exerciseLabel`
+  (`src/lib/routine-sections.ts`) build the labels for the PDF, Excel and the patient page. The
+  superset bar sits in the page margin so every name lines up.
 - **Accent.** `ExportSource.branding.accentColor` is the physio's accent as set; the PDF uses
   `printAccent` (`src/lib/color.ts`: darkened, same hue, to 4.5:1 on white, since it is small
   text on paper) for the bar under the title, section headings, the superset bar and caption,
