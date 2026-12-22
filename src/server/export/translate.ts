@@ -35,7 +35,7 @@ export type ExportKey =
   | "xlsx.notes"
   | "xlsx.standalone"
   | "xlsx.sheetFallback"
-  | "xlsx.columns.group"
+  | "xlsx.columns.number"
   | "xlsx.columns.section"
   | "xlsx.columns.exercise"
   | "xlsx.columns.sets"

@@ -197,7 +197,7 @@ history diff lines. Every key in `en` and `es` (Rioplatense voseo). Suggestion c
 - **Patient section headings sit one level under the routine name**: `RoutineView` passes
   `sectionHeadingLevel` (its `headingLevel` + 1) to `ExerciseList`, so an `h2` routine (the only
   one) has `h3` sections and an `h3` routine (several routines, or a plan) has `h4` sections.
-- **Exports.** Superset letters and exercise numbers continue across sections. A PDF heading
+- **Exports.** Exercise numbers (1, 2A, 2B, 3; spec 14) continue across sections. A PDF heading
   is kept on the same page as its first exercise (`wrap={false}`) and has its own style
   (10.5 pt bold, text colour, not uppercase, space above), distinct from the small grey superset
   caption. The Excel "Section" column sits after the label column.

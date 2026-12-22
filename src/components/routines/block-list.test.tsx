@@ -137,7 +137,7 @@ describe("BlockList", () => {
     expect(within(card).getByText("Plank")).toBeInTheDocument();
     expect(within(card).getByLabelText("Rest after each round (s)")).toHaveValue("45");
     expect(
-      within(card).getByText("Alternates set by set: A1, B1, rest, A2, B2…"),
+      within(card).getByText("Alternates set by set: one set of each exercise, rest, repeat."),
     ).toBeInTheDocument();
   });
 
