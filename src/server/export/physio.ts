@@ -38,9 +38,11 @@ export async function exportForPhysio(
           : await getCustomerExport(tx, physioId, id, today);
     if (!data) return null;
     const branding = await getBranding(tx, physioId);
-    // Only the PDF prints the link (as a QR); an Excel export must not create one.
+    // Only a PDF with its QR code prints the link; any other export must not create one.
     const shareUrl =
-      query.format === "pdf" ? await exportShareUrl(tx, physioId, data.customer.id, now) : null;
+      query.format === "pdf" && query.qr
+        ? await exportShareUrl(tx, physioId, data.customer.id, now)
+        : null;
     return { today, data, branding, shareUrl };
   });
   if (!loaded) return fail(404);

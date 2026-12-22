@@ -33,7 +33,8 @@ the live link, so a printed sheet always leads back to the latest version.
    (`formatPrescription`), item notes, full instructions, and a "Watch video" link when the
    exercise has one. Note (spec 05): the prescription is per set (+ per item) since spec 05;
    render it with `formatPrescription`, and mark supersets.
-4. Footer: QR code + short URL of the share link (customer link by default), page numbers.
+4. Footer: QR code + short URL of the share link (customer link by default), page numbers. The
+   physio can leave the QR code and URL out ("Include QR code" in the Export menu, on by default).
 
 Revised 2026-10-09 after physio feedback: video thumbnails and the per-day tracking boxes were
 removed (neither was useful), each video became a link, and the clinic accent colour is used
@@ -66,6 +67,8 @@ sparingly (see "Decisions made during implementation").
 | `GET /api/export/plans/[id]?format=pdf\|xlsx`     | physio session           |                            |
 | `GET /api/export/customers/[id]?format=pdf\|xlsx` | physio session           | everything active today    |
 | `GET /{handle}/{slug}/download`                   | share link (+PIN cookie) | PDF of what the link shows |
+
+`&qr=0` on a physio PDF leaves out the QR code and short URL.
 
 Responses set `Content-Disposition: attachment; filename="<slugified name>-<date>.pdf"` and
 `Cache-Control: private, no-store`.
@@ -187,3 +190,17 @@ numbers and the polish below were in scope, a labelled prescription strip was no
 - **Polish.** A running header (title · "For {name}") on pages after the first; the email,
   website and footer short URL are links (the phone is not); routine notes sit in a grey callout
   with an accent rule; 40 pt page margins.
+
+### QR code toggle (2026-12-22)
+
+The physio chooses whether a PDF carries the QR code, with "Include QR code" in the Export menu
+(and in "⋯" on phones).
+
+- **On by default, not remembered.** It is a choice per export, held while the page is open;
+  there is no saved setting.
+- **Off removes the whole share block**: the QR code, its caption and the short URL. The page
+  numbers and the "Watch video" links stay.
+- **Off creates no share link.** `exportForPhysio` skips `exportShareUrl` for `qr=0`, so a
+  customer who was never shared with stays that way.
+- Any other `qr` value (or none) includes it, so saved URLs keep working. Excel ignores it, and
+  the patient's own "Download PDF" always has the QR code.

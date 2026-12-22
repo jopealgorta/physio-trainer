@@ -10,6 +10,7 @@ import {
   insertPlan,
   insertRoutine,
   isoWeekdayIn,
+  linkCount,
   revokeLink,
 } from "./helpers/patient";
 
@@ -86,6 +87,37 @@ test.describe("export", () => {
     await page.goto(`/routines/${routineId}`);
     await expectExport(page, isMobile, "Export PDF", "pdf", "%PDF");
     await expectExport(page, isMobile, "Export Excel", "xlsx", "PK");
+  });
+
+  test("a routine's PDF leaves out the QR code when unticked", async ({
+    physioPage: page,
+    physio,
+    isMobile,
+  }) => {
+    const customerId = await insertCustomer(physio.id);
+    const routineId = await insertRoutine(physio.id, customerId, "No QR routine");
+
+    await stubShareSheet(page);
+    await page.goto(`/routines/${routineId}`);
+    const toggleQr = async (checked: boolean) => {
+      const exportButton = page.getByRole("button", { name: "Export", exact: true });
+      await ((await phoneMenu(page, exportButton)) ?? exportButton).click();
+      const toggle = page.getByRole("menuitemcheckbox", { name: "Include QR code" });
+      await expect(toggle).toBeChecked({ checked: !checked });
+      await toggle.click();
+      await expect(toggle).toBeChecked({ checked });
+      await page.keyboard.press("Escape");
+    };
+
+    // The choice holds when the menu is opened again to export. Only a PDF with the QR code
+    // creates the customer's link, so the link tells which one was made.
+    await toggleQr(false);
+    await expectExport(page, isMobile, "Export PDF", "pdf", "%PDF");
+    expect(await linkCount(customerId)).toBe(0);
+
+    await toggleQr(true);
+    await expectExport(page, isMobile, "Export PDF", "pdf", "%PDF");
+    expect(await linkCount(customerId)).toBe(1);
   });
 
   test("a plan downloads as PDF", async ({ physioPage: page, physio, isMobile }) => {

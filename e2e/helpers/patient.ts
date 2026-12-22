@@ -169,6 +169,13 @@ export async function linkRow(code: string) {
   return row;
 }
 
+/** How many share links a customer has, of any kind and state. */
+export async function linkCount(customerId: string) {
+  const [row] = await sql<{ count: number }[]>`
+    select count(*)::int as count from public.share_links where customer_id = ${customerId}`;
+  return row!.count;
+}
+
 export async function setBranding(
   physioId: string,
   values: { clinicName: string; accent?: string; contactPhone?: string },
