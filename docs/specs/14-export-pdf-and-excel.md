@@ -7,8 +7,8 @@
 ## Summary
 
 Routines and weekly plans can be exported as a **branded PDF** (to print or send) and as an
-**Excel `.xlsx`** workbook. The PDF links each exercise's video and carries a QR code that opens
-the live link, so a printed sheet always leads back to the latest version.
+**Excel `.xlsx`** workbook. The PDF links each exercise's video and carries by default a QR
+code that opens the live link, so a printed sheet always leads back to the latest version.
 
 ## Goals
 
@@ -137,7 +137,8 @@ Namespace `Export`; dates/units localised to the customer's locale.
   full in the xlsx.
 - **QR target** is always the customer's link (created on first export if none exists). Only the
   PDF needs it, so an xlsx export never creates a link. The patient PDF points at the link it was
-  downloaded from.
+  downloaded from. _Since 2026-12-22 a PDF without the QR code creates none either; see "QR code
+  toggle"._
 - **Scope.** A physio's plan export includes draft routines, matching the plan board. The
   customer export and the patient PDF only include what is active today (`scheduleFilter`), with
   every weekday of the plan. Phase labels and dates appear only in the physio's export, since the
@@ -204,3 +205,5 @@ The physio chooses whether a PDF carries the QR code, with "Include QR code" in 
   customer who was never shared with stays that way.
 - Any other `qr` value (or none) includes it, so saved URLs keep working. Excel ignores it, and
   the patient's own "Download PDF" always has the QR code.
+- **On is not a guarantee.** A customer who is archived, or whose link was revoked or expired, still
+  gets a PDF without a QR code (question 3), even with the box ticked.
